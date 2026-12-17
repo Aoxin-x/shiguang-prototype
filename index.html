@@ -193,6 +193,12 @@ body{
 .searchbar{display:flex;gap:8px;padding:8px 16px 10px;background:#fff;position:sticky;top:52px;z-index:19}
 .searchbar .box{flex:1;height:38px;background:#F2F4F5;border-radius:19px;display:flex;
   align-items:center;gap:6px;padding:0 12px;color:var(--t3);font-size:var(--fs-sm)}
+.searchbar .box:focus-within{box-shadow:0 0 0 2px var(--primary-l)}
+.searchbar .box input{min-width:0;flex:1;height:100%;border:0;outline:0;background:transparent;
+  color:var(--t1);font:inherit}
+.searchbar .box input::placeholder{color:var(--t3)}
+.searchbar .clear{width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:var(--t3);
+  display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
 .searchbar .filter{width:38px;height:38px;border-radius:19px;background:#F2F4F5;border:0;
   display:flex;align-items:center;justify-content:center;color:var(--t1);cursor:pointer;position:relative}
 .searchbar .filter .dot2{position:absolute;top:7px;right:8px;width:6px;height:6px;border-radius:3px;background:var(--danger)}
@@ -342,7 +348,8 @@ body{
 .qcard .qn .dots i.done{background:var(--primary)}
 .qcard p.qt{margin:0 0 12px;font-size:var(--fs-body);line-height:1.6;font-weight:500}
 .opt{display:flex;align-items:center;gap:10px;padding:13px 12px;border:1px solid var(--line);
-  border-radius:8px;font-size:var(--fs-sm);margin-bottom:8px;cursor:pointer;transition:.15s}
+  border-radius:8px;font-size:var(--fs-sm);margin-bottom:8px;cursor:pointer;transition:.15s;
+  width:100%;background:#fff;color:var(--t1);font-family:inherit;text-align:left}
 .opt:active{background:#F7F9F9}
 .opt.on{border-color:var(--primary);background:var(--primary-l2);font-weight:600;color:var(--primary-d)}
 .opt .radio{width:18px;height:18px;border-radius:50%;border:1.5px solid #C6CCCF;flex:0 0 auto;
@@ -390,6 +397,7 @@ body{
   background:#fff;position:sticky;bottom:0}
 .chat-input .box{flex:1;height:38px;background:#F2F4F5;border-radius:19px;padding:0 14px;
   font-size:var(--fs-sm);color:var(--t3);display:flex;align-items:center}
+.chat-input input.box{border:0;outline:0;font-family:inherit;color:var(--t1)}
 .quick{display:flex;gap:6px;padding:8px 16px 0;flex-wrap:wrap}
 .quick button{height:30px;padding:0 10px;border-radius:15px;border:1px solid var(--line);background:#fff;
   font-size:12px;font-family:inherit;color:var(--t2);cursor:pointer}
@@ -625,18 +633,19 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       </div>
 
       <div class="searchbar">
-        <div class="box" onclick="toast('可搜「耳机」「二教」「红色挂绳」')">
+        <label class="box" aria-label="搜索物品、地点或特征">
           <svg class="ic" style="width:16px;height:16px"><use href="#i-search"/></svg>
-          <span>搜物品、地点或特征</span>
-        </div>
-        <button class="filter" onclick="go('P-03')"><svg class="ic" style="width:18px;height:18px"><use href="#i-filter"/></svg><i class="dot2"></i></button>
+          <input id="feed-search" type="search" placeholder="搜物品、地点或特征" autocomplete="off" oninput="searchFeed(this)">
+          <button type="button" class="clear" id="search-clear" style="display:none" aria-label="清空搜索" onclick="clearSearch()"><svg class="ic" style="width:15px;height:15px"><use href="#i-x"/></svg></button>
+        </label>
+        <button class="filter" aria-label="打开筛选" onclick="go('P-03')"><svg class="ic" style="width:18px;height:18px"><use href="#i-filter"/></svg><i class="dot2" id="filter-dot" style="display:none"></i></button>
       </div>
 
-      <div class="typetabs">
-        <button class="on" onclick="toast('已切换：全部')">全部</button>
-        <button onclick="toast('已切换：招领（捡到的）')">招领</button>
-        <button onclick="toast('已切换：寻物（丢了的）')">寻物</button>
-        <button onclick="toast('已切换：仅看有实拍图')">有实拍</button>
+      <div class="typetabs" role="tablist" aria-label="信息类型">
+        <button class="on" data-mode="all" onclick="setFeedMode('all')">全部</button>
+        <button data-mode="found" onclick="setFeedMode('found')">招领</button>
+        <button data-mode="lost" onclick="setFeedMode('lost')">寻物</button>
+        <button data-mode="photo" onclick="setFeedMode('photo')">有实拍</button>
       </div>
 
       <!-- 状态演示条 -->
@@ -660,7 +669,8 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
 
       <!-- 列表 -->
       <div class="st-list" id="feed" style="padding:14px 16px 20px">
-        <div class="item" data-kw="校园卡 图书馆 证件 蓝色贴纸" onclick="go('P-04')">
+        <div class="hint" id="feed-summary" aria-live="polite" style="margin:0 2px 10px">共 6 条结果</div>
+        <div class="item" data-kw="校园卡 图书馆 证件 蓝色贴纸 透明卡套" data-kind="found" data-category="证件卡类" data-place="图书馆" data-days="0" data-status="open" data-photo="1" onclick="go('P-04')">
           <div class="thumb t-card"><svg class="ic"><use href="#i-card"/></svg><span class="badge">实拍</span></div>
           <div class="body">
             <h3>校园卡（卡套有蓝色贴纸）</h3>
@@ -669,7 +679,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
             <div class="foot"><span class="tag g">等你认领</span><span class="dist">距你 320 m</span></div>
           </div>
         </div>
-        <div class="item" data-kw="耳机 黑色 三食堂" onclick="go('P-04')">
+        <div class="item" data-kw="耳机 黑色 三食堂 真无线 右耳" data-kind="found" data-category="电子产品" data-place="三食堂" data-days="1" data-status="open" data-photo="1" onclick="go('P-04')">
           <div class="thumb t-ear"><svg class="ic"><use href="#i-head"/></svg><span class="badge">实拍</span></div>
           <div class="body">
             <h3>黑色真无线耳机（右耳）</h3>
@@ -678,7 +688,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
             <div class="foot"><span class="tag g">等你认领</span><span class="dist">距你 640 m</span></div>
           </div>
         </div>
-        <div class="item" data-kw="钥匙 红色挂绳 篮球场" onclick="go('P-04')">
+        <div class="item" data-kw="钥匙 红色挂绳 篮球场 三把" data-kind="found" data-category="钥匙" data-place="篮球场" data-days="0" data-status="open" data-photo="1" onclick="go('P-04')">
           <div class="thumb t-key"><svg class="ic"><use href="#i-key"/></svg><span class="badge">实拍</span></div>
           <div class="body">
             <h3>一串钥匙（红挂绳，共 3 把）</h3>
@@ -687,7 +697,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
             <div class="foot"><span class="tag g">等你认领</span><span class="dist">距你 1.1 km</span></div>
           </div>
         </div>
-        <div class="item" data-kw="水杯 保温杯 图书馆 考研" onclick="go('P-04')">
+        <div class="item" data-kw="水杯 保温杯 图书馆 考研 白色" data-kind="found" data-category="水杯" data-place="图书馆" data-days="101" data-status="expiring" data-photo="1" onclick="go('P-04')">
           <div class="thumb t-cup"><svg class="ic"><use href="#i-cup"/></svg><span class="badge">实拍</span></div>
           <div class="body">
             <h3>白色保温杯（贴着「考研加油」）</h3>
@@ -696,7 +706,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
             <div class="foot"><span class="tag y">即将移交</span><span class="dist">距你 300 m</span></div>
           </div>
         </div>
-        <div class="item" data-kw="伞 蓝色 一教" onclick="go('P-04')">
+        <div class="item" data-kw="伞 蓝色 一教 折叠 磨痕" data-kind="found" data-category="雨具" data-place="一教" data-days="2" data-status="open" data-photo="1" onclick="go('P-04')">
           <div class="thumb t-umb"><svg class="ic"><use href="#i-umb"/></svg><span class="badge">实拍</span></div>
           <div class="body">
             <h3>蓝色折叠伞（伞柄有磨痕）</h3>
@@ -705,11 +715,20 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
             <div class="foot"><span class="tag g">等你认领</span><span class="dist">距你 480 m</span></div>
           </div>
         </div>
+        <div class="item" data-kw="耳机 黑色 二教 305 寻物 丢失 磨砂" data-kind="lost" data-category="电子产品" data-place="二教" data-days="0" data-status="open" data-photo="0" onclick="go('P-05')">
+          <div class="thumb t-ear"><svg class="ic"><use href="#i-head"/></svg></div>
+          <div class="body">
+            <h3>求扩散：黑色耳机（右耳）在二教 305 丢的</h3>
+            <div class="meta"><svg class="ic"><use href="#i-pin"/></svg>二教 305</div>
+            <div class="meta"><svg class="ic"><use href="#i-clock"/></svg>今天 10:20 丢失</div>
+            <div class="foot"><span class="tag b">寻找中</span><span class="dist">距你 210 m</span></div>
+          </div>
+        </div>
         <div id="feed-empty" style="display:none" class="statebox">
           <div class="art"><svg class="ic"><use href="#i-search"/></svg></div>
-          <h3>没有符合条件的</h3>
-          <p>试试把时间放宽到 7 天，或者只看这一栋楼。<br>条件都写在上面的方框里，点一下就能去掉。</p>
-          <div class="acts"><button class="btn ghost sm" onclick="clearFilter();applyFilter()">放宽到 7 天</button></div>
+          <h3>这个范围里暂时没有</h3>
+          <p>试试把时间放宽到 7 天，或去掉一个条件。<br>搜索词、类型 Tab 和筛选条件会一起影响结果。</p>
+          <div class="acts"><button class="btn ghost sm" onclick="relaxFilter()">放宽到 7 天</button><button class="btn line sm" onclick="resetAllFilters()">清空条件</button></div>
         </div>
       </div>
 
@@ -732,7 +751,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
           <div class="art"><svg class="ic"><use href="#i-alert"/></svg></div>
           <h3>没加载出来</h3>
           <p>可能是网络问题。你刚才的筛选条件还在，<br>连上之后点重试就行。</p>
-          <div class="acts"><button class="btn sm" onclick="setState('P-02','loading');setTimeout(()=>setState('P-02','normal'),1400)">重试</button></div>
+          <div class="acts"><button class="btn sm" onclick="setState('P-02','loading')">重试</button></div>
           <div class="code">E_NET_5021</div>
         </div>
       </div>
@@ -746,47 +765,47 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
           <button class="icbtn" onclick="go('P-02')"><svg class="ic"><use href="#i-x"/></svg></button>
         </div>
         <div class="sh-body">
-          <div class="sec-t" style="margin:8px 0 8px"><h2>地点</h2><a onclick="clearFilter()">清空</a></div>
-          <div class="chips" style="margin-bottom:18px">
-            <span class="chip on" data-v="图书馆" onclick="toggleChip(this,1)">图书馆</span>
-            <span class="chip" data-v="二教" onclick="toggleChip(this,1)">二教</span>
-            <span class="chip" onclick="toggleChip(this,1)">三食堂</span>
-            <span class="chip" onclick="toggleChip(this,1)">一教</span>
-            <span class="chip" onclick="toggleChip(this,1)">体育馆</span>
-            <span class="chip" onclick="toggleChip(this,1)">宿舍区</span>
-            <span class="chip" onclick="toggleChip(this,1)">篮球场</span>
+          <div class="sec-t" style="margin:8px 0 8px"><h2>地点</h2><a onclick="resetFilterDraft()">清空</a></div>
+          <div class="chips" data-group="place" style="margin-bottom:18px">
+            <button class="chip" data-v="图书馆" onclick="toggleChip(this,1)">图书馆</button>
+            <button class="chip" data-v="二教" onclick="toggleChip(this,1)">二教</button>
+            <button class="chip" data-v="三食堂" onclick="toggleChip(this,1)">三食堂</button>
+            <button class="chip" data-v="一教" onclick="toggleChip(this,1)">一教</button>
+            <button class="chip" data-v="体育馆" onclick="toggleChip(this,1)">体育馆</button>
+            <button class="chip" data-v="宿舍区" onclick="toggleChip(this,1)">宿舍区</button>
+            <button class="chip" data-v="篮球场" onclick="toggleChip(this,1)">篮球场</button>
           </div>
 
           <div class="sec-t" style="margin:0 0 8px"><h2>类别</h2></div>
-          <div class="chips" style="margin-bottom:18px">
-            <span class="chip on" data-v="证件卡类" onclick="toggleChip(this,1)">证件卡类</span>
-            <span class="chip" onclick="toggleChip(this,1)">电子产品</span>
-            <span class="chip" onclick="toggleChip(this,1)">钥匙</span>
-            <span class="chip" onclick="toggleChip(this,1)">钱包</span>
-            <span class="chip" onclick="toggleChip(this,1)">水杯</span>
-            <span class="chip" onclick="toggleChip(this,1)">雨具</span>
-            <span class="chip" onclick="toggleChip(this,1)">衣物</span>
-            <span class="chip" onclick="toggleChip(this,1)">其他</span>
+          <div class="chips" data-group="category" style="margin-bottom:18px">
+            <button class="chip" data-v="证件卡类" onclick="toggleChip(this,1)">证件卡类</button>
+            <button class="chip" data-v="电子产品" onclick="toggleChip(this,1)">电子产品</button>
+            <button class="chip" data-v="钥匙" onclick="toggleChip(this,1)">钥匙</button>
+            <button class="chip" data-v="钱包" onclick="toggleChip(this,1)">钱包</button>
+            <button class="chip" data-v="水杯" onclick="toggleChip(this,1)">水杯</button>
+            <button class="chip" data-v="雨具" onclick="toggleChip(this,1)">雨具</button>
+            <button class="chip" data-v="衣物" onclick="toggleChip(this,1)">衣物</button>
+            <button class="chip" data-v="其他" onclick="toggleChip(this,1)">其他</button>
           </div>
 
           <div class="sec-t" style="margin:0 0 8px"><h2>时间</h2></div>
-          <div class="chips" style="margin-bottom:18px">
-            <span class="chip" onclick="toggleChip(this,1)">今天</span>
-            <span class="chip on" data-v="3 天内" onclick="toggleChip(this,1)">3 天内</span>
-            <span class="chip" onclick="toggleChip(this,1)">7 天内</span>
-            <span class="chip" onclick="toggleChip(this,1)">全部</span>
+          <div class="chips" data-group="days" style="margin-bottom:18px">
+            <button class="chip" data-v="今天" onclick="toggleChip(this,1)">今天</button>
+            <button class="chip" data-v="3 天内" onclick="toggleChip(this,1)">3 天内</button>
+            <button class="chip" data-v="7 天内" onclick="toggleChip(this,1)">7 天内</button>
+            <button class="chip" data-v="全部" onclick="toggleChip(this,1)">全部</button>
           </div>
 
           <div class="sec-t" style="margin:0 0 8px"><h2>状态</h2></div>
           <div class="chips" style="margin-bottom:10px">
-            <span class="chip" onclick="toggleChip(this,0)">仅看未认领</span>
-            <span class="chip" onclick="toggleChip(this,0)">只看有实拍图</span>
+            <button class="chip" data-group="unclaimed" data-v="unclaimed" onclick="toggleChip(this,0)">仅看未认领</button>
+            <button class="chip" data-group="photo" data-v="photo" onclick="toggleChip(this,0)">只看有实拍图</button>
           </div>
           <p class="hint" style="margin:6px 0 0">选中的条件会留在结果页顶部，点 × 就能去掉——选不中不是问题，忘了自己选过才是。</p>
         </div>
         <div class="sh-foot">
-          <button class="btn line" style="flex:0 0 96px" onclick="clearFilter();go('P-02')">重置</button>
-          <button class="btn" onclick="applyFilter()">查看 6 条结果</button>
+          <button class="btn line" style="flex:0 0 96px" onclick="resetFilters()">重置</button>
+          <button class="btn" id="filter-count" onclick="applyFilter()">查看结果</button>
         </div>
       </div>
     </section>
@@ -808,11 +827,8 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       </div>
 
       <div class="verify-card">
-        <div class="vt"><svg class="ic" style="width:17px;height:17px;color:var(--primary)"><use href="#i-shield"/></svg>认领需要答 3 题</div>
-        <div class="q"><i>1</i><span>卡套上有没有贴纸？</span></div>
-        <div class="q"><i>2</i><span>卡背面写了什么？</span></div>
-        <div class="q"><i>3</i><span>卡套是什么颜色？</span></div>
-        <p class="hint" style="margin:10px 0 0">题目不公开具体答案。答对 2 题算通过——留 1 题容错，是因为人真的会记错。</p>
+        <div class="vt"><svg class="ic" style="width:17px;height:17px;color:var(--primary)"><use href="#i-shield"/></svg>有 3 个验证问题</div>
+        <p class="hint" style="margin:10px 0 0">具体题目在申请认领后展示，答案不会公开。答对至少 2 题算通过——留 1 题容错，是因为人真的会记错。</p>
       </div>
 
       <div class="notice y">
@@ -853,29 +869,37 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
     <!-- ========== P-06 认领作答页 ========== -->
     <section class="screen" id="s-P-06" data-full="1">
       <div class="flowbar">
-        <button class="icbtn" onclick="back()"><svg class="ic"><use href="#i-x"/></svg></button>
-        <div class="progress"><i style="width:60%"></i></div>
-        <span class="step">认领 · 2/2 题</span>
+        <button class="icbtn" aria-label="退出认领" onclick="back()"><svg class="ic"><use href="#i-x"/></svg></button>
+        <div class="progress"><i id="claim-progress" style="width:0"></i></div>
+        <span class="step" id="claim-step">认领 · 已答 0/3 题</span>
       </div>
       <div style="padding:14px 16px 4px">
-        <h2 style="margin:0 0 6px;font-size:19px">答对 2 题，就算你的</h2>
-        <p class="hint" style="font-size:12px">答案只有拾得者能看到。答不上来也别急，下面还有两条路。</p>
+        <h2 style="margin:0 0 6px;font-size:19px">答对至少 2 题，就算通过</h2>
+        <p class="hint" style="font-size:12px">共 3 题，答案只有拾得者能看到。答不上来也别急，下面还有两条路。</p>
       </div>
 
       <div class="qcard" style="margin-top:12px">
-        <div class="qn"><b>第 1 题 / 共 2 题</b><div class="dots"><i class="done"></i><i></i></div></div>
+        <div class="qn"><b>第 1 题 / 共 3 题</b><div class="dots"><i class="done"></i><i></i><i></i></div></div>
         <p class="qt">卡套上有没有贴纸？</p>
-        <div class="opt" data-q="1" data-v="有" onclick="pickOpt(this)"><span class="radio"></span>有，卡通图案</div>
-        <div class="opt" data-q="1" data-v="无" onclick="pickOpt(this)"><span class="radio"></span>没有贴纸</div>
-        <div class="opt" data-q="1" data-v="记不清" onclick="pickOpt(this)"><span class="radio"></span>记不清了</div>
+        <button type="button" class="opt" role="radio" aria-checked="false" data-q="1" data-v="有" onclick="pickOpt(this)"><span class="radio"></span>有，卡通图案</button>
+        <button type="button" class="opt" role="radio" aria-checked="false" data-q="1" data-v="无" onclick="pickOpt(this)"><span class="radio"></span>没有贴纸</button>
+        <button type="button" class="opt" role="radio" aria-checked="false" data-q="1" data-v="记不清" onclick="pickOpt(this)"><span class="radio"></span>记不清了</button>
       </div>
 
       <div class="qcard">
-        <div class="qn"><b>第 2 题 / 共 2 题</b><div class="dots"><i></i><i></i></div></div>
+        <div class="qn"><b>第 2 题 / 共 3 题</b><div class="dots"><i></i><i class="done"></i><i></i></div></div>
         <p class="qt">卡背面写了什么？</p>
-        <div class="opt" data-q="2" data-v="宿舍号" onclick="pickOpt(this)"><span class="radio"></span>宿舍号后四位</div>
-        <div class="opt" data-q="2" data-v="姓名" onclick="pickOpt(this)"><span class="radio"></span>自己的名字</div>
-        <div class="opt" data-q="2" data-v="空" onclick="pickOpt(this)"><span class="radio"></span>什么都没写</div>
+        <button type="button" class="opt" role="radio" aria-checked="false" data-q="2" data-v="宿舍号" onclick="pickOpt(this)"><span class="radio"></span>宿舍号后四位</button>
+        <button type="button" class="opt" role="radio" aria-checked="false" data-q="2" data-v="姓名" onclick="pickOpt(this)"><span class="radio"></span>自己的名字</button>
+        <button type="button" class="opt" role="radio" aria-checked="false" data-q="2" data-v="空" onclick="pickOpt(this)"><span class="radio"></span>什么都没写</button>
+      </div>
+
+      <div class="qcard">
+        <div class="qn"><b>第 3 题 / 共 3 题</b><div class="dots"><i></i><i></i><i class="done"></i></div></div>
+        <p class="qt">卡套是什么颜色？</p>
+        <button type="button" class="opt" role="radio" aria-checked="false" data-q="3" data-v="透明" onclick="pickOpt(this)"><span class="radio"></span>透明</button>
+        <button type="button" class="opt" role="radio" aria-checked="false" data-q="3" data-v="蓝色" onclick="pickOpt(this)"><span class="radio"></span>蓝色</button>
+        <button type="button" class="opt" role="radio" aria-checked="false" data-q="3" data-v="黑色" onclick="pickOpt(this)"><span class="radio"></span>黑色</button>
       </div>
 
       <div class="qcard">
@@ -894,8 +918,8 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       </div>
 
       <div class="actionbar">
-        <div class="tip" id="claim-tip">还有 2 题未作答</div>
-        <button class="btn" id="claim-submit" disabled onclick="go('P-07')">提交申请</button>
+        <div class="tip" id="claim-tip">还有 3 题未作答</div>
+        <button class="btn" id="claim-submit" disabled onclick="openModal('m-claim-submit')">提交申请</button>
       </div>
     </section>
 
@@ -917,9 +941,9 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       <div class="sec">
         <div class="sec-t"><h2>接下来会发生什么</h2></div>
         <div class="timeline" style="border-radius:10px;box-shadow:var(--sh)">
-          <div class="tl done"><span class="dot3"></span><div class="txt"><b>你提交了认领申请</b><span>今天 17:48 · 答对 2/2 题</span></div></div>
+          <div class="tl done"><span class="dot3"></span><div class="txt"><b>你提交了认领申请</b><span>今天 17:48 · 答对 2/3 题</span></div></div>
           <div class="tl now"><span class="dot3"></span><div class="txt"><b>对方处理中</b><span>通过后你会收到通知，并出现站内会话</span></div></div>
-          <div class="tl"><span class="dot3"></span><div class="txt"><b>约定接交点</b><span>系统给 3 个点位，你们选一个</span></div></div>
+          <div class="tl"><span class="dot3"></span><div class="txt"><b>约定交接点</b><span>系统给 3 个点位，你们选一个</span></div></div>
           <div class="tl"><span class="dot3"></span><div class="txt"><b>双方点「已完成」</b><span>状态自动变为已交接</span></div></div>
         </div>
       </div>
@@ -928,7 +952,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
         <div class="tip">等确认期间可以撤回，撤回后 7 天内还能重新申请</div>
         <div class="btn-row">
           <button class="btn line" style="flex:1" onclick="openModal('m-withdraw')">撤回申请</button>
-          <button class="btn" style="flex:1.4" onclick="go('P-15')">查看我的申请</button>
+          <button class="btn" style="flex:1.4" onclick="go('P-18')">对方已通过，进入会话</button>
         </div>
       </div>
     </section>
@@ -985,7 +1009,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       <div style="padding:16px 16px 0">
         <div class="field" id="e-name">
           <label>物品名称<span class="req">必填</span></label>
-          <input class="input" id="f-name" placeholder="比如：黑色耳机（右耳）" maxlength="40">
+          <input class="input" id="f-name" placeholder="比如：黑色耳机（右耳）" maxlength="30">
           <div class="counter" id="c-name">还可输入 30 字</div>
           <div class="errmsg">名称不能空。写清颜色 + 品类最好认。</div>
         </div>
@@ -1006,7 +1030,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
 
         <div class="field" id="e-feature">
           <label>外观特征<span class="req">必填</span></label>
-          <textarea class="textarea" id="f-feature" placeholder="越具体越好认：颜色、磨损、贴纸、挂饰……这些是失主能「对号入座」的线索" maxlength="240"></textarea>
+          <textarea class="textarea" id="f-feature" placeholder="越具体越好认：颜色、磨损、贴纸、挂饰……这些是失主能「对号入座」的线索" maxlength="200"></textarea>
           <div class="counter" id="c-feature">还可输入 200 字</div>
           <div class="errmsg">写一句别人能对上的特征，别只写「一个东西」。</div>
         </div>
@@ -1065,7 +1089,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       <div class="actionbar">
         <div class="btn-row">
           <button class="btn line" style="flex:0 0 88px" onclick="back()">上一步</button>
-          <button class="btn" onclick="go('P-11')">下一步</button>
+          <button class="btn" onclick="if(step2Check()) go('P-11')">下一步</button>
         </div>
       </div>
     </section>
@@ -1099,7 +1123,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       <div class="actionbar">
         <div class="btn-row">
           <button class="btn line" style="flex:0 0 88px" onclick="back()">上一步</button>
-          <button class="btn" onclick="if(form.photos===0){toast('招领至少要 1 张实物照');return;} go('P-12')">下一步</button>
+          <button class="btn" onclick="if(step3Check()) go('P-12')">下一步</button>
         </div>
       </div>
     </section>
@@ -1165,19 +1189,19 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
           <div class="body">
             <h3 id="pv-name">一串钥匙（红挂绳，共 3 把）</h3>
             <div class="meta"><svg class="ic"><use href="#i-pin"/></svg><span id="pv-place">篮球场 东侧看台 · 今天 16:10</span></div>
-            <div class="meta"><svg class="ic"><use href="#i-shield"/></svg>认领需答 2 题</div>
+            <div class="meta"><svg class="ic"><use href="#i-shield"/></svg><span id="pv-questions">认领需答 1 题</span></div>
             <div class="foot"><span class="tag g">待审核</span><span class="dist">仅本校可见</span></div>
           </div>
         </div>
 
         <div class="dl" style="border-radius:10px;overflow:hidden;margin-top:10px">
-          <div class="kv" style="align-items:center"><span class="k">第 1 步</span><span class="v">钥匙 · 红色挂绳，3 把，其中一把有刻字</span>
+          <div class="kv" style="align-items:center"><span class="k">第 1 步</span><span class="v" id="pv-step1">钥匙 · 红色挂绳，3 把，其中一把有刻字</span>
             <button class="linkbtn" style="font-size:12px" onclick="go('P-09')">修改</button></div>
-          <div class="kv" style="align-items:center"><span class="k">第 2 步</span><span class="v">篮球场 东侧看台 · 今天 16:10</span>
+          <div class="kv" style="align-items:center"><span class="k">第 2 步</span><span class="v" id="pv-step2">篮球场 东侧看台 · 今天 16:10</span>
             <button class="linkbtn" style="font-size:12px" onclick="go('P-10')">修改</button></div>
-          <div class="kv" style="align-items:center"><span class="k">第 3 步</span><span class="v">已上传 1 张实拍图</span>
+          <div class="kv" style="align-items:center"><span class="k">第 3 步</span><span class="v" id="pv-step3">已上传 1 张实拍图</span>
             <button class="linkbtn" style="font-size:12px" onclick="go('P-11')">修改</button></div>
-          <div class="kv" style="align-items:center"><span class="k">第 4 步</span><span class="v">2 个验证问题（这里不显示具体题目）</span>
+          <div class="kv" style="align-items:center"><span class="k">第 4 步</span><span class="v" id="pv-step4">1 个验证问题（这里不显示具体题目）</span>
             <button class="linkbtn" style="font-size:12px" onclick="go('P-12')">修改</button></div>
         </div>
 
@@ -1225,7 +1249,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       <div class="seg">
         <button class="on" onclick="segPick(this)">待处理 2</button>
         <button onclick="segPick(this)">进行中 1</button>
-        <button onclick="segPick(this)">已完成</button>
+        <button onclick="segPick(this)">已交接</button>
       </div>
 
       <div style="padding:6px 16px 16px">
@@ -1291,9 +1315,9 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
         <div class="sec-t"><h2>进度</h2></div>
         <div class="timeline" style="border-radius:10px;box-shadow:var(--sh)">
           <div class="tl done"><span class="dot3"></span><div class="txt"><b>已提交并审核通过</b><span>今天 16:12</span></div></div>
-          <div class="tl done"><span class="dot3"></span><div class="txt"><b>有人申请了</b><span>今天 17:48 · 对方答对 2/2 题</span></div></div>
+          <div class="tl done"><span class="dot3"></span><div class="txt"><b>有人申请了</b><span>今天 17:48 · 对方答对 2/3 题</span></div></div>
           <div class="tl now"><span class="dot3"></span><div class="txt"><b>等你去处理</b><span>48 小时内没处理，系统会转给招领岗</span></div></div>
-          <div class="tl"><span class="dot3"></span><div class="txt"><b>约定接交点并交接</b><span>双方各点一次「已完成」</span></div></div>
+          <div class="tl"><span class="dot3"></span><div class="txt"><b>约定交接点并交接</b><span>双方各点一次「已完成」</span></div></div>
         </div>
 
         <div class="sec-t"><h2>下一步你可以</h2></div>
@@ -1323,12 +1347,13 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
               <div style="font-size:14px;font-weight:600">拾光用户 8C31</div>
               <div class="hint">申请于今天 17:48 · 信用良好</div>
             </div>
-            <span class="tag g">答对 2/2</span>
+            <span class="tag g">答对 2/3</span>
           </div>
 
           <div style="background:#F7F9F9;border-radius:8px;padding:12px">
             <div style="font-size:13px;margin-bottom:8px"><span style="color:var(--t3)">题 1「钥匙上挂的是什么颜色的绳子？」</span><br><b>答：红色</b></div>
             <div style="font-size:13px;margin-bottom:8px"><span style="color:var(--t3)">题 2「一共几把钥匙？」</span><br><b>答：三把</b></div>
+            <div style="font-size:13px;margin-bottom:8px"><span style="color:var(--t3)">题 3「钥匙扣上还有什么？」</span><br><b>答：一枚蓝色挂牌</b></div>
             <div style="font-size:13px"><span style="color:var(--t3)">补充证据</span><br><b>上传了 1 张照片</b></div>
           </div>
           <div style="margin-top:10px;display:flex;gap:8px">
@@ -1339,7 +1364,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
 
         <div class="notice b" style="margin:0 0 10px">
           <svg class="ic"><use href="#i-info"/></svg>
-          <span>系统判定 2/2 题匹配（阈值 2 题）。这不是结论，决定权在你——只有你见过实物。</span>
+          <span>系统判定 2/3 题匹配（3 题至少答对 2 题）。这不是结论，决定权在你——只有你见过实物。</span>
         </div>
 
         <div class="sec-t"><h2>如果通过</h2></div>
@@ -1396,13 +1421,13 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       </div>
 
       <div class="quick">
-        <button onclick="toast('已发送：我今天有点事，能改到下午吗')">改时间</button>
-        <button onclick="toast('已发送点位卡片')">发送点位</button>
+        <button onclick="sendQuickMessage('我今天有点事，能改到下午吗？')">改时间</button>
+        <button onclick="go('P-21')">发送点位</button>
         <button onclick="go('P-19')">去确认交接</button>
       </div>
       <div class="chat-input">
-        <div class="box">输入消息…</div>
-        <button class="icbtn" style="color:var(--primary)" onclick="toast('发送成功（演示）')"><svg class="ic"><use href="#i-send"/></svg></button>
+        <input class="box" id="chat-text" aria-label="输入消息" placeholder="输入消息…" onkeydown="if(event.key==='Enter')sendChat()">
+        <button class="icbtn" aria-label="发送消息" style="color:var(--primary)" onclick="sendChat()"><svg class="ic"><use href="#i-send"/></svg></button>
       </div>
     </section>
 
@@ -1412,6 +1437,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       <div style="padding:14px 16px 0">
         <div class="card" style="text-align:center;padding:20px">
           <div class="hint" style="margin-bottom:10px">第 3 步 / 共 3 步 · 最后一步</div>
+          <span class="tag y" id="handoff-state" style="margin-bottom:10px">待双方确认</span>
           <h2 style="margin:0 0 6px;font-size:18px">你们见过面了吗？</h2>
           <p class="hint" style="font-size:13px;line-height:1.7;margin:0">见到了就各自点一次「已完成」。<br>只点一次不算——两个人各点一次，这事才算完。</p>
         </div>
@@ -1420,7 +1446,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
           <div style="display:flex;align-items:center;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--line)">
             <svg class="ic" style="color:var(--primary)"><use href="#i-pin"/></svg>
             <div style="flex:1">
-              <div style="font-size:14px;font-weight:600">图书馆二层 服务台</div>
+              <div style="font-size:14px;font-weight:600" id="handoff-place">图书馆二层 服务台</div>
               <div class="hint">明天 10:30 · 距你 300 m</div>
             </div>
             <button class="linkbtn" style="font-size:12px" onclick="go('P-21')">看地图</button>
@@ -1428,7 +1454,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
           <div style="display:flex;gap:12px;margin-top:12px">
             <div style="flex:1;text-align:center;background:var(--primary-l2);border-radius:8px;padding:10px">
               <div style="font-size:12px;color:var(--t3);margin-bottom:4px">你</div>
-              <div style="font-size:13px;font-weight:600;color:var(--primary)">已确认</div>
+              <div style="font-size:13px;font-weight:600;color:var(--t2)" id="self-handoff">等待确认</div>
             </div>
             <div style="flex:1;text-align:center;background:#F5F7F7;border-radius:8px;padding:10px">
               <div style="font-size:12px;color:var(--t3);margin-bottom:4px">对方</div>
@@ -1448,11 +1474,12 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
         </div>
 
         <p class="hint" style="margin:14px 2px 20px">如果东西不对、或对方没来，点「有问题」：可以发起争议，由招领岗核实，双方操作会临时冻结。</p>
-        <button class="linkbtn" style="color:var(--danger);font-size:13px;display:block;margin:0 auto 20px" onclick="toast('已发起争议，招领岗会在 1 个工作日内联系')">有问题，发起争议</button>
+        <p class="notice y" id="dispute-note" style="display:none;margin:12px 0">争议已登记，双方操作已临时冻结。招领岗会在 1 个工作日内联系你们。</p>
+        <button class="linkbtn" id="dispute-link" style="color:var(--danger);font-size:13px;display:block;margin:0 auto 20px" onclick="openModal('m-dispute')">有问题，发起争议</button>
       </div>
 
       <div class="actionbar">
-        <button class="btn" onclick="toast('已确认。等对方也点完成，状态会自动变为已交接')">我确认，东西已经交接</button>
+        <button class="btn" id="handoff-confirm" onclick="confirmHandoff()">我确认，东西已经交接</button>
       </div>
     </section>
 
@@ -1464,14 +1491,14 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
       <div class="seg">
         <button class="on" onclick="segPick(this)">待我处理 3</button>
         <button onclick="segPick(this)">系统通知</button>
-        <button onclick="segPick(this)">已完成</button>
+        <button onclick="segPick(this)">已交接</button>
       </div>
 
       <div class="msgrow unread" onclick="go('P-17')">
         <div class="av g"><svg class="ic"><use href="#i-key"/></svg></div>
         <div class="body">
           <div class="top"><b>有人申请认领你的钥匙</b><span>17:48</span><span class="un"></span></div>
-          <p>拾光用户 8C31 答对 2/2 题，等你确认。48 小时内没处理会转给招领岗。</p>
+          <p>拾光用户 8C31 答对 2/3 题，等你确认。48 小时内没处理会转给招领岗。</p>
         </div>
       </div>
       <div class="msgrow unread" onclick="go('P-07')">
@@ -1552,7 +1579,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
         </div>
         <div style="padding:10px 16px 14px">
           <p class="hint" style="margin:0 0 10px">定位没成功也能用：这个列表不依赖定位权限，距离是按你填的宿舍区估算的。</p>
-          <button class="btn" onclick="toast('已把「图书馆 服务台」发给对方')">选这个，发给对方</button>
+          <button class="btn" onclick="sendPoi()">选这个，发给对方</button>
         </div>
       </div>
     </section>
@@ -1785,6 +1812,28 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
   <div class="mask" id="mask-sheet" onclick="hideSheet();if(cur==='P-03')go('P-02')"></div>
   <div class="mask" id="mask-modal" onclick="hideModal()"></div>
 
+  <div class="modal" id="m-claim-submit" style="display:none" role="dialog" aria-modal="true" aria-labelledby="claim-confirm-title">
+    <div class="m-body">
+      <h3 id="claim-confirm-title">确认提交认领申请？</h3>
+      <p>你已答完 3 题，提交前仍可返回修改。<br>本例至少答对 2 题即可通过，提交后对方会收到通知。</p>
+    </div>
+    <div class="m-foot">
+      <button onclick="hideModal()">返回修改</button>
+      <button onclick="submitClaim()">确认提交</button>
+    </div>
+  </div>
+
+  <div class="modal" id="m-dispute" style="display:none" role="dialog" aria-modal="true" aria-labelledby="dispute-title">
+    <div class="m-body">
+      <h3 id="dispute-title">确认发起争议？</h3>
+      <p>发起后信息进入「争议中」，双方的交接与删除操作会临时冻结。<br>招领岗会在 1 个工作日内联系你们。</p>
+    </div>
+    <div class="m-foot">
+      <button onclick="hideModal()">取消</button>
+      <button class="warn" onclick="confirmDispute()">确认发起</button>
+    </div>
+  </div>
+
   <div class="modal" id="m-report" style="display:none">
     <div class="m-body">
       <h3>举报这条信息</h3>
@@ -1811,11 +1860,11 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
     <div class="m-body" style="text-align:left">
       <h3 style="text-align:center">拒绝要写理由</h3>
       <p style="text-align:center;margin-bottom:12px">对方能看到你写的理由，也能申诉。</p>
-      <textarea class="textarea" style="min-height:70px" placeholder="比如：卡背面的答案不对，而且我这张卡没有蓝色贴纸"></textarea>
+      <textarea class="textarea" id="reject-reason" style="min-height:70px" placeholder="至少 10 字：说明哪项答案或证据与实物不符"></textarea>
     </div>
     <div class="m-foot">
       <button onclick="hideModal()">取消</button>
-      <button class="warn" onclick="hideModal();toast('已拒绝，对方可申诉')">确认拒绝</button>
+      <button class="warn" onclick="confirmReject()">确认拒绝</button>
     </div>
   </div>
 
@@ -1911,6 +1960,9 @@ function show(id, o = {}) {
     s.style.display = s.closest(".screen").id === "s-" + cur ? "flex" : "none";
   });
   closeLayers();
+  if (id === "P-03") { syncFilterDraft(); updateFilterCount(); }
+  if (id === "P-06") refreshClaim();
+  if (id === "P-13") preparePreview();
   if (o.loading && el.dataset.state !== undefined) setState(id, "loading");
 }
 
@@ -1947,36 +1999,91 @@ function openModal(id) { $("#mask-modal").classList.add("on"); const m = documen
 function closeLayers() { $("#undo").classList.remove("on"); }
 
 /* ---------------- 首页：加载 / 空 / 失败 / 正常 ---------------- */
-const FEED = ["it1", "it2", "it3", "it4", "it5"];
 function setState(sid, st) {
   const root = document.getElementById("s-" + sid);
   if (!root) return;
   const map = { loading: "loading", normal: "list", empty: "empty", empty2: "empty2", error: "error" };
-  Object.keys(map).forEach(k => {
-    const n = root.querySelector(".st-" + k);
-    if (n) n.style.display = (k === st) ? "" : "none";
+  Object.entries(map).forEach(([key, className]) => {
+    const n = root.querySelector(".st-" + className);
+    if (n) n.style.display = key === st ? "" : "none";
   });
   root.querySelectorAll(".state-pill button").forEach(b => b.classList.toggle("on", b.dataset.st === st));
-  if (st === "loading") setTimeout(() => { if (cur === sid && root.dataset.state === "loading") setState(sid, "normal"); }, 1400);
-  root.dataset.state = st === "loading" ? "loading" : st;
+  root.dataset.state = st;
+  if (st === "loading") setTimeout(() => {
+    if (cur === sid && root.dataset.state === "loading") setState(sid, "normal");
+  }, 1400);
 }
 
-/* 搜索过滤 */
-function filterFeed(kw) {
-  const q = kw.trim();
-  const list = $("#feed");
-  let n = 0;
-  $$(".item", list).forEach(it => {
-    const hit = !q || (it.dataset.kw || "").includes(q) || it.querySelector("h3").textContent.includes(q);
-    it.style.display = hit ? "" : "none";
-    if (hit) n++;
+/* 搜索、类型 Tab 与高级筛选共用同一份结果 */
+const blankFilters = () => ({ place: "", category: "", days: "", unclaimed: false, photo: false });
+let feedFilters = blankFilters();
+let feedMode = "all";
+let searchQuery = "";
+
+function draftValue(group) {
+  const g = $(`#sheet-filter [data-group="${group}"]`);
+  if (!g) return "";
+  if (g.classList.contains("chip")) return g.classList.contains("on") ? g.dataset.v : "";
+  return ((($(".chip.on", g) || {}).dataset) || {}).v || "";
+}
+function readFilterDraft() {
+  return {
+    place: draftValue("place"), category: draftValue("category"), days: draftValue("days"),
+    unclaimed: !!$('#sheet-filter .chip.on[data-group="unclaimed"]'),
+    photo: !!$('#sheet-filter .chip.on[data-group="photo"]')
+  };
+}
+function syncFilterDraft() {
+  $$("#sheet-filter .chip").forEach(c => c.classList.remove("on"));
+  ["place", "category", "days"].forEach(group => {
+    const value = feedFilters[group];
+    if (!value) return;
+    const chip = $$('#sheet-filter [data-group="' + group + '"] .chip').find(c => c.dataset.v === value);
+    if (chip) chip.classList.add("on");
   });
-  const ph = $("#feed-empty");
-  if (ph) ph.style.display = n ? "none" : "";
-  return n;
+  ["unclaimed", "photo"].forEach(group => {
+    const chip = $(`#sheet-filter .chip[data-group="${group}"]`);
+    if (chip) chip.classList.toggle("on", feedFilters[group]);
+  });
 }
-
-/* ---------------- 筛选 ---------------- */
+function feedMatches(it, filters) {
+  const q = searchQuery.trim().toLowerCase();
+  const text = `${it.dataset.kw || ""} ${$("h3", it).textContent}`.toLowerCase();
+  const keywordHit = !q || text.includes(q);
+  const kindHit = feedMode === "found" ? it.dataset.kind === "found" : feedMode === "lost" ? it.dataset.kind === "lost" : true;
+  const placeHit = !filters.place || it.dataset.place === filters.place;
+  const categoryHit = !filters.category || it.dataset.category === filters.category;
+  const days = Number(it.dataset.days);
+  const timeHit = !filters.days || filters.days === "全部" ||
+    (filters.days === "今天" && days < 1) ||
+    (filters.days === "3 天内" && days <= 3) ||
+    (filters.days === "7 天内" && days <= 7);
+  const statusHit = !filters.unclaimed || it.dataset.status === "open";
+  const photoHit = !(filters.photo || feedMode === "photo") || it.dataset.photo === "1";
+  return keywordHit && kindHit && placeHit && categoryHit && timeHit && statusHit && photoHit;
+}
+function matchingFeed(filters) { return $$("#feed > .item").filter(it => feedMatches(it, filters)); }
+function applyFeedFilters() {
+  setState("P-02", "normal");
+  const matches = matchingFeed(feedFilters);
+  $$("#feed > .item").forEach(it => { it.style.display = matches.includes(it) ? "" : "none"; });
+  $("#feed-empty").style.display = matches.length ? "none" : "block";
+  $("#feed-summary").textContent = matches.length ? `共 ${matches.length} 条结果` : "没有符合条件的信息";
+  return matches.length;
+}
+function renderAppliedChips() {
+  const labels = { unclaimed: "仅看未认领", photo: "只看有实拍图" };
+  const entries = Object.keys(feedFilters).filter(k => feedFilters[k]).map(k => [k, labels[k] || feedFilters[k]]);
+  $("#chips-applied").innerHTML = entries.map(([group, label]) =>
+    `<span class="chip on" data-group="${group}" data-v="${label}">${label}<i class="x" role="button" aria-label="移除${label}" onclick="removeChip(this)">×</i></span>`
+  ).join("") + (entries.length ? '<button class="chip" onclick="clearFilter()">清空</button>' : "");
+  $("#filter-dot").style.display = entries.length ? "" : "none";
+}
+function updateFilterCount() {
+  const n = matchingFeed(readFilterDraft()).length;
+  const btn = $("#filter-count");
+  if (btn) btn.textContent = `查看 ${n} 条结果`;
+}
 function toggleChip(el, single) {
   if (single) {
     $$(".chip", el.parentElement).forEach(c => c.classList.remove("on"));
@@ -1984,42 +2091,96 @@ function toggleChip(el, single) {
   } else {
     el.classList.toggle("on");
   }
+  if (el.closest("#sheet-filter")) updateFilterCount();
 }
 function applyFilter() {
-  const picked = $$("#sheet-filter .chip.on").map(c => c.dataset.v).filter(Boolean);
-  const box = $("#chips-applied");
-  if (box) {
-    box.innerHTML = picked.map(v => `<span class="chip on" data-v="${v}">${v}<i class="x" onclick="removeChip(this)">×</i></span>`).join("")
-      + (picked.length ? `<button class="chip" onclick="clearFilter()">清空</button>` : "");
-  }
-  hideSheet();
+  feedFilters = readFilterDraft();
+  renderAppliedChips();
   go("P-02", { silent: true });
-  setState("P-02", "normal");
-  toast(picked.length ? `已按「${picked.join("、")}」筛选，共 6 条` : "已显示全部 12 条");
+  const n = applyFeedFilters();
+  toast(n ? `筛选已生效，共 ${n} 条结果` : "当前条件没有结果，可放宽或清空条件");
 }
-function removeChip(i) { i.parentElement.remove(); }
-function clearFilter() {
+function removeChip(el) {
+  const chip = el.parentElement;
+  const group = chip.dataset.group;
+  if (group === "unclaimed" || group === "photo") feedFilters[group] = false;
+  else feedFilters[group] = "";
+  syncFilterDraft(); renderAppliedChips(); applyFeedFilters();
+}
+function resetFilterDraft() {
   $$("#sheet-filter .chip").forEach(c => c.classList.remove("on"));
-  const box = $("#chips-applied");
-  if (box) box.innerHTML = "";
+  updateFilterCount();
+}
+function clearFilter() {
+  feedFilters = blankFilters();
+  syncFilterDraft(); renderAppliedChips(); applyFeedFilters();
+}
+function resetFilters() {
+  clearFilter();
+  go("P-02", { silent: true });
+  toast("已重置全部高级筛选");
+}
+function relaxFilter() {
+  feedFilters.days = "7 天内";
+  syncFilterDraft(); renderAppliedChips();
+  const n = applyFeedFilters();
+  toast(n ? `已放宽到 7 天，共 ${n} 条结果` : "时间已放宽，可再去掉其他条件");
+}
+function setFeedMode(mode) {
+  feedMode = mode;
+  $$(".typetabs button").forEach(b => b.classList.toggle("on", b.dataset.mode === mode));
+  applyFeedFilters();
+}
+function searchFeed(input) {
+  searchQuery = input.value;
+  $("#search-clear").style.display = searchQuery ? "flex" : "none";
+  applyFeedFilters();
+}
+function clearSearch() {
+  const input = $("#feed-search");
+  input.value = "";
+  searchFeed(input);
+  input.focus();
+}
+function resetAllFilters() {
+  $("#feed-search").value = "";
+  searchQuery = "";
+  $("#search-clear").style.display = "none";
+  feedMode = "all";
+  $$(".typetabs button").forEach(b => b.classList.toggle("on", b.dataset.mode === "all"));
+  clearFilter();
+  toast("已清空搜索、类型和筛选条件");
 }
 
 /* ---------------- 认领作答 ---------------- */
+const CLAIM_TOTAL = 3;
 let answered = {};
 function pickOpt(el) {
   const q = el.dataset.q;
   const wrap = el.parentElement;
-  $$(".opt", wrap).forEach(o => o.classList.remove("on"));
+  $$(".opt", wrap).forEach(o => {
+    o.classList.remove("on");
+    o.setAttribute("aria-checked", "false");
+  });
   el.classList.add("on");
+  el.setAttribute("aria-checked", "true");
   answered[q] = el.dataset.v;
   refreshClaim();
 }
 function refreshClaim() {
-  const n = Object.keys(answered).length;
+  const n = ["1", "2", "3"].filter(q => answered[q]).length;
   const btn = $("#claim-submit");
-  if (btn) btn.disabled = n < 2;
+  if (btn) btn.disabled = n < CLAIM_TOTAL;
   const tip = $("#claim-tip");
-  if (tip) tip.textContent = n < 2 ? `还有 ${2 - n} 题未作答` : "两题都答完了，提交后会那边就会收到";
+  if (tip) tip.textContent = n < CLAIM_TOTAL ? `还有 ${CLAIM_TOTAL - n} 题未作答` : "3 题已答完，提交前可返回修改";
+  const step = $("#claim-step");
+  if (step) step.textContent = `认领 · 已答 ${n}/${CLAIM_TOTAL} 题`;
+  const progress = $("#claim-progress");
+  if (progress) progress.style.width = `${n / CLAIM_TOTAL * 100}%`;
+}
+function submitClaim() {
+  hideModal();
+  go("P-07");
 }
 
 /* ---------------- 发布表单 ---------------- */
@@ -2049,6 +2210,17 @@ function step1Check() {
   return true;
 }
 
+function step2Check() {
+  form.place = $("#f-place").value.trim();
+  const ok = form.place.length > 0;
+  $("#e-place").classList.toggle("err", !ok);
+  if (!ok) {
+    toast("请填写几楼、哪个门或附近标志物");
+    $("#f-place").focus();
+  }
+  return ok;
+}
+
 function addPhoto() {
   const up = $("#uploader");
   const n = $$(".up-img", up).length;
@@ -2070,11 +2242,36 @@ function addPhoto() {
   }, 220);
 }
 
+function step3Check() {
+  if (form.photos > 0) return true;
+  toast("招领至少要 1 张实物照");
+  return false;
+}
+
 function step4Check() {
   const v = $$(".q-item input.q").map(i => i.value.trim()).filter(Boolean);
   form.qs = v;
   if (v.length === 0) { toast("至少设 1 个只有失主知道的问题"); return false; }
   return true;
+}
+function preparePreview() {
+  const name = $("#f-name").value.trim() || form.name || "未命名物品";
+  const feature = $("#f-feature").value.trim() || form.feature || "未填写外观特征";
+  const placeDetail = $("#f-place").value.trim() || form.place || "未填写具体位置";
+  const category = ($("#picker-type .on") || {}).textContent || "其他";
+  const place = ($("#picker-place .on") || {}).textContent || "校园";
+  const whenPickers = $$("#s-P-10 .picker");
+  const when = ($(".on", whenPickers[whenPickers.length - 1]) || {}).textContent || form.when;
+  const questions = $$("#s-P-12 input.q").map(i => i.value.trim()).filter(Boolean);
+  if (questions.length) form.qs = questions;
+  const qCount = form.qs.length || 1;
+  $("#pv-name").textContent = name;
+  $("#pv-place").textContent = `${place} ${placeDetail} · ${when}`;
+  $("#pv-questions").textContent = `认领需答 ${qCount} 题`;
+  $("#pv-step1").textContent = `${category} · ${feature}`;
+  $("#pv-step2").textContent = `${place} ${placeDetail} · ${when}`;
+  $("#pv-step3").textContent = `已上传 ${form.photos} 张实拍图`;
+  $("#pv-step4").textContent = `${qCount} 个验证问题（这里不显示具体题目）`;
 }
 
 /* ---------------- 设计系统页 & 演示 ---------------- */
@@ -2088,9 +2285,76 @@ function segPick(el) {
   [...el.parentElement.children].forEach(b => b.classList.remove("on"));
   el.classList.add("on");
 }
+let selectedPoi = 0;
+const poiNames = ["图书馆二层 服务台", "三食堂 西门门厅", "宿管站 值班室"];
 function pickPoi(i) {
+  selectedPoi = i;
   $$(".poi").forEach((p, k) => p.classList.toggle("on", k === i));
   $$(".mapwrap .pin2").forEach((p, k) => p.classList.toggle("on", k === i));
+}
+function sendPoi() {
+  const name = poiNames[selectedPoi];
+  $("#handoff-place").textContent = name;
+  toast(`已把「${name}」发给对方`);
+  go("P-19");
+}
+function appendChat(text) {
+  const chat = $("#s-P-18 .chat");
+  const msg = document.createElement("div");
+  msg.className = "msg right";
+  const bubble = document.createElement("div");
+  bubble.className = "b";
+  bubble.textContent = text;
+  const time = document.createElement("div");
+  time.className = "time";
+  time.textContent = new Date().toLocaleTimeString("zh-CN", { hour: "2-digit", minute: "2-digit", hour12: false });
+  msg.append(bubble, time);
+  chat.appendChild(msg);
+  const screen = $("#s-P-18");
+  screen.scrollTop = screen.scrollHeight;
+}
+function sendChat() {
+  const input = $("#chat-text");
+  const text = input.value.trim();
+  if (!text) { toast("先输入一条消息"); input.focus(); return; }
+  appendChat(text);
+  input.value = "";
+}
+function sendQuickMessage(text) {
+  appendChat(text);
+  toast("已发送改时间请求");
+}
+function confirmHandoff() {
+  $("#self-handoff").textContent = "已确认";
+  $("#self-handoff").style.color = "var(--primary)";
+  $("#handoff-state").textContent = "待对方确认";
+  const btn = $("#handoff-confirm");
+  btn.disabled = true;
+  btn.textContent = "已确认，等待对方确认";
+  toast("已记录你的确认，对方确认后状态变为已交接");
+}
+function confirmDispute() {
+  hideModal();
+  $("#handoff-state").textContent = "争议中";
+  $("#handoff-state").className = "tag r";
+  $("#dispute-note").style.display = "block";
+  const btn = $("#handoff-confirm");
+  btn.disabled = true;
+  btn.textContent = "争议处理中，暂不能确认交接";
+  const link = $("#dispute-link");
+  link.disabled = true;
+  link.textContent = "已发起争议，等待招领岗处理";
+  toast("已进入争议中，双方操作已冻结");
+}
+function confirmReject() {
+  const input = $("#reject-reason");
+  if (input.value.trim().length < 10) {
+    toast("拒绝理由至少写 10 字，方便对方理解和申诉");
+    input.focus();
+    return;
+  }
+  hideModal();
+  toast("已拒绝，理由已发送，对方可申诉");
 }
 function submitPost(btn) {
   if (btn.dataset.busy) return;
@@ -2113,6 +2377,9 @@ window.addEventListener("DOMContentLoaded", () => {
   bindCounter("f-name", "c-name", 30);
   bindCounter("f-feature", "c-feature", 200);
   bindCounter("f-place", "c-place", 40);
+  renderAppliedChips();
+  applyFeedFilters();
+  refreshClaim();
   show("P-01", {});
   // 支持 #P-04 这样的深链，方便演示时直接跳到某一页
   const h = (location.hash || "").replace("#", "");
