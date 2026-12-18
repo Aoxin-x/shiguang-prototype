@@ -319,7 +319,8 @@ body{
   background:linear-gradient(140deg,#3E8C74,#1E6F5C);color:#fff}
 .hero .ic{width:66px;height:66px;stroke-width:1.2;opacity:.92}
 .hero .icbtn{width:36px;height:36px;padding:0;display:flex;align-items:center;justify-content:center;
-  border:0;border-radius:50%;cursor:pointer}
+  border:0;border-radius:50%;cursor:pointer;position:relative}
+.hero .icbtn::after{content:"";position:absolute;inset:-4px;border-radius:50%}
 .hero .icbtn .ic{width:20px;height:20px;stroke-width:1.8;opacity:1}
 .hero .icbtn:active{background:#fff}
 .hero .corner{position:absolute;left:12px;bottom:12px;background:rgba(0,0,0,.4);color:#fff;
@@ -972,7 +973,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
         <h2 style="margin:0 0 6px;font-size:22px">要发哪一种？</h2>
         <p class="hint" style="font-size:13px;margin-bottom:20px">两种流程不一样：招领要拍实物和设问题，寻物只要说清楚丢在哪。</p>
 
-        <div class="card" style="margin-bottom:14px;cursor:pointer" onclick="go('P-09')">
+        <div class="card" style="margin-bottom:14px;cursor:pointer" onclick="setPubMode('found');go('P-09')">
           <div style="display:flex;align-items:center;gap:14px">
             <div class="thumb t-key" style="width:54px;height:54px"><svg class="ic" style="width:24px;height:24px"><use href="#i-key"/></svg></div>
             <div style="flex:1">
@@ -985,15 +986,17 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
             会要求你拍一张实物照、设 1—3 个只有失主知道的问题。这一步是为了让你不用担责——答对了才交接，你就没责任了。</p>
         </div>
 
-        <div class="card" style="cursor:pointer" onclick="toast('进入寻物发布（与招领同一套四步，少一步拍照）')">
+        <div class="card" style="cursor:pointer" onclick="setPubMode('lost');go('P-09')">
           <div style="display:flex;align-items:center;gap:14px">
             <div class="thumb t-ear" style="width:54px;height:54px"><svg class="ic" style="width:24px;height:24px"><use href="#i-head"/></svg></div>
             <div style="flex:1">
               <h3 style="margin:0 0 4px;font-size:16px">我丢了东西</h3>
-              <p class="hint" style="margin:0">发寻物 · 3 步 · 约 40 秒</p>
+              <p class="hint" style="margin:0">发寻物 · 4 步 · 约 1 分钟</p>
             </div>
             <svg class="ic" style="color:#C6CCCF"><use href="#i-right"/></svg>
           </div>
+          <p class="hint" style="margin:12px 0 0;padding-top:12px;border-top:1px solid var(--line)">
+            只用说清丢了什么、在哪儿丢的。照片可以后补，再写几条只有你知道的细节，捡到的人核对上就会联系你。</p>
         </div>
 
         <div class="notice b" style="margin:18px 0 0">
@@ -1038,7 +1041,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
           <div class="counter" id="c-feature">还可输入 200 字</div>
           <div class="errmsg">写一句别人能对上的特征，别只写「一个东西」。</div>
         </div>
-        <p class="hint">提示：别把「只有失主知道」的细节写在这里（比如卡背面写了什么），那部分留给第 4 步的验证问题。</p>
+        <p class="hint">提示：别把「只有失主知道」的细节写在这里（比如卡背面写了什么），那部分留给第 4 步单独填写。</p>
       </div>
       <div class="actionbar">
         <button class="btn" onclick="if(step1Check()) go('P-10')">下一步</button>
@@ -1075,7 +1078,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
         </div>
 
         <div class="field">
-          <label>拾得时间</label>
+          <label id="lb-when">拾得时间</label>
           <div class="picker">
             <button class="on" onclick="pickWhen(this)">刚刚</button>
             <button onclick="pickWhen(this)">今天上午</button>
@@ -1106,8 +1109,8 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
         <span class="step">3/4 实拍</span>
       </div>
       <div style="padding:16px 16px 0">
-        <h2 style="margin:0 0 6px;font-size:19px">拍一张实物照</h2>
-        <p class="hint" style="font-size:13px;margin-bottom:16px">招领必须至少 1 张。有照片，认领的人才能确认是自己的，也少了一堆「是不是我的」的对话。</p>
+        <h2 id="p11-title" style="margin:0 0 6px;font-size:19px">拍一张实物照</h2>
+        <p class="hint" id="p11-hint" style="font-size:13px;margin-bottom:16px">招领必须至少 1 张。有照片，认领的人才能确认是自己的，也少了一堆「是不是我的」的对话。</p>
 
         <div class="uploader" id="uploader">
           <div class="up-add" onclick="addPhoto()">
@@ -1140,15 +1143,15 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
         <span class="step">4/4 验证</span>
       </div>
       <div style="padding:16px 16px 0">
-        <h2 style="margin:0 0 6px;font-size:19px">设 1—3 个只有失主知道的问题</h2>
-        <p class="hint" style="font-size:13px;margin-bottom:8px">这是整套流程最关键的一步：它把「谁先说谁得」变成了「答对了才算」。</p>
+        <h2 id="p12-title" style="margin:0 0 6px;font-size:19px">设 1—3 个只有失主知道的问题</h2>
+        <p class="hint" id="p12-hint" style="font-size:13px;margin-bottom:8px">这是整套流程最关键的一步：它把「谁先说谁得」变成了「答对了才算」。</p>
 
-        <div class="notice b" style="margin:10px 0 14px">
+        <div class="notice b" id="p12-tip" style="margin:10px 0 14px">
           <svg class="ic"><use href="#i-info"/></svg>
           <span>不会想？点下面的例子，直接填进去，再改成你的版本。</span>
         </div>
 
-        <div class="chips" style="margin-bottom:16px">
+        <div class="chips" id="p12-chips" style="margin-bottom:16px">
           <button class="chip" onclick="fillQ(this)">「钥匙上挂的是什么颜色的绳子？」</button>
           <button class="chip" onclick="fillQ(this)">「钱包里还有哪张卡？」</button>
           <button class="chip" onclick="fillQ(this)">「杯子上贴了什么字？」</button>
@@ -1194,7 +1197,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
             <h3 id="pv-name">一串钥匙（红挂绳，共 3 把）</h3>
             <div class="meta"><svg class="ic"><use href="#i-pin"/></svg><span id="pv-place">篮球场 东侧看台 · 今天 16:10</span></div>
             <div class="meta"><svg class="ic"><use href="#i-shield"/></svg><span id="pv-questions">认领需答 1 题</span></div>
-            <div class="foot"><span class="tag g">待审核</span><span class="dist">仅本校可见</span></div>
+            <div class="foot"><span class="tag g">待审核</span><span class="tag n" id="pv-kind">招领</span><span class="dist">仅本校可见</span></div>
           </div>
         </div>
 
@@ -1230,7 +1233,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
             <svg class="ic" style="width:36px;height:36px"><use href="#i-check"/></svg>
           </div>
           <h2 style="margin:0 0 10px;font-size:21px">提交成功，正在审核</h2>
-          <p class="hint" style="font-size:13px;line-height:1.8;margin:0 0 20px">审核通常 2 小时内通过。通过后你会收到通知，<br>有 1 人申请时也会第一时间告诉你。</p>
+          <p class="hint" id="p14-desc" style="font-size:13px;line-height:1.8;margin:0 0 20px">审核通常 2 小时内通过。通过后你会收到通知，<br>有 1 人申请时也会第一时间告诉你。</p>
           <div style="background:#F5F7F7;border-radius:10px;padding:14px;text-align:left;margin-bottom:26px">
             <div style="display:flex;justify-content:space-between;font-size:13px;color:var(--t2);margin-bottom:8px">
               <span>信息编号</span><b style="color:var(--t1)">ST-20261213-0417</b>
@@ -1383,6 +1386,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
           <button class="btn" style="flex:1.6" onclick="go('P-18')">通过，去约地点</button>
         </div>
         <p class="tip" style="margin:8px 0 0">拒绝必须写理由；对方可以申诉或转人工核验</p>
+        <p class="notice b" id="appeal-note" style="display:none;margin:10px 0 0"></p>
       </div>
 
       <div class="sheet" id="sheet-more" style="display:none">
@@ -1390,6 +1394,7 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
         <div class="sh-body" style="padding-top:14px">
           <div class="li" onclick="hideSheet();go('P-18')"><svg class="ic"><use href="#i-bell"/></svg>联系对方</div>
           <div class="li" onclick="hideSheet();openModal('m-report')"><svg class="ic"><use href="#i-flag"/></svg>举报这条申请</div>
+          <div class="li" onclick="hideSheet();openModal('m-appeal')"><svg class="ic"><use href="#i-shield"/></svg>申请复核（申诉）</div>
           <div class="li" onclick="hideSheet();toast('已复制信息编号 ST-20261213-0417')"><svg class="ic"><use href="#i-doc"/></svg>复制信息编号</div>
         </div>
         <div class="sh-foot"><button class="btn line" onclick="hideSheet()">取消</button></div>
@@ -1849,6 +1854,18 @@ body.shot .phone{width:375px;height:812px;border-radius:0;box-shadow:none}
     </div>
   </div>
 
+  <div class="modal" id="m-appeal" style="display:none">
+    <div class="m-body" style="text-align:left">
+      <h3 style="text-align:center">申请复核（申诉）</h3>
+      <p style="text-align:center;margin-bottom:12px">对处理结果有异议时提交。招领岗 1 个工作日内复核，双方操作暂时冻结。</p>
+      <textarea class="textarea" id="appeal-reason" style="min-height:70px" placeholder="至少 10 字：说明哪一步的处理有问题，比如「答案与实物一致却被判不通过」"></textarea>
+    </div>
+    <div class="m-foot">
+      <button onclick="hideModal()">取消</button>
+      <button class="warn" onclick="submitAppeal()">提交申诉</button>
+    </div>
+  </div>
+
   <div class="modal" id="m-withdraw" style="display:none">
     <div class="m-body">
       <h3>撤回这次认领申请？</h3>
@@ -2248,6 +2265,7 @@ function addPhoto() {
 
 function step3Check() {
   if (form.photos > 0) return true;
+  if (pubMode === "lost") { toast("没照片也能发，有对比图会更快被认出"); return true; }
   toast("招领至少要 1 张实物照");
   return false;
 }
@@ -2271,11 +2289,12 @@ function preparePreview() {
   const qCount = form.qs.length || 1;
   $("#pv-name").textContent = name;
   $("#pv-place").textContent = `${place} ${placeDetail} · ${when}`;
-  $("#pv-questions").textContent = `认领需答 ${qCount} 题`;
+  $("#pv-questions").textContent = pubMode === "lost" ? `${qCount} 条私密线索（不公开）` : `认领需答 ${qCount} 题`;
   $("#pv-step1").textContent = `${category} · ${feature}`;
   $("#pv-step2").textContent = `${place} ${placeDetail} · ${when}`;
-  $("#pv-step3").textContent = `已上传 ${form.photos} 张实拍图`;
-  $("#pv-step4").textContent = `${qCount} 个验证问题（这里不显示具体题目）`;
+  $("#pv-step3").textContent = form.photos > 0 ? `已上传 ${form.photos} 张实拍图` : "未上传照片（寻物可选）";
+  $("#pv-step4").textContent = pubMode === "lost" ? `${qCount} 条私密线索（这里不显示具体内容）` : `${qCount} 个验证问题（这里不显示具体题目）`;
+  $("#pv-kind").textContent = pubMode === "lost" ? "寻物" : "招领";
 }
 
 /* ---------------- 设计系统页 & 演示 ---------------- */
@@ -2336,6 +2355,17 @@ function confirmHandoff() {
   btn.disabled = true;
   btn.textContent = "已确认，等待对方确认";
   toast("已记录你的确认，对方确认后状态变为已交接");
+}
+function submitAppeal() {
+  const t = $("#appeal-reason").value.trim();
+  if (t.length < 10) { toast("申诉理由至少写 10 字，说清哪一步的处理有问题"); $("#appeal-reason").focus(); return; }
+  hideModal();
+  const n = $("#appeal-note");
+  if (n) {
+    n.style.display = "";
+    n.textContent = "申诉已提交（编号 AP-20261218-01），招领岗会在 1 个工作日内复核并回复你。复核期间双方的交接与删除操作暂时冻结。";
+  }
+  toast("申诉已提交，1 个工作日内复核");
 }
 function confirmDispute() {
   hideModal();
@@ -2405,6 +2435,28 @@ function guideStep(n){
     const el=document.getElementById('guide-'+i);
     el.style.display = (i===n)?'flex':'none';
   });
+}
+let pubMode = "found";
+function setPubMode(m) {
+  pubMode = m;
+  const lost = m === "lost";
+  $("#p11-title").textContent = lost ? "加一张照片（可选）" : "拍一张实物照";
+  $("#p11-hint").textContent = lost
+    ? "丢了东西拍不到实物很正常。有包装、发票或者同类物品的图，捡到的人更容易对上。"
+    : "招领必须至少 1 张。有照片，认领的人才能确认是自己的，也少了一堆「是不是我的」的对话。";
+  $("#p12-title").textContent = lost ? "写 1—3 条只有你知道的细节" : "设 1—3 个只有失主知道的问题";
+  $("#p12-hint").textContent = lost
+    ? "捡到的人核对得上，才会联系你。越具体越好，但别写会被人看到的信息。"
+    : "这是整套流程最关键的一步：它把「谁先说谁得」变成了「答对了才算」。";
+  $("#p12-tip").style.display = lost ? "none" : "";
+  $("#p12-chips").style.display = lost ? "none" : "";
+  $$("#s-P-12 .q-item label").forEach((l, i) => {
+    if (l.childNodes[0]) l.childNodes[0].nodeValue = (lost ? "线索 " : "问题 ") + (i + 1);
+  });
+  $("#lb-when").textContent = lost ? "丢失时间" : "拾得时间";
+  $("#p14-desc").textContent = lost
+    ? "审核通常 2 小时内通过。有人提供对得上的线索时，会第一时间通知你。"
+    : "审核通常 2 小时内通过。通过后你会收到通知，有 1 人申请时也会第一时间告诉你。";
 }
 function pickType(el){[...el.parentElement.children].forEach(b=>b.classList.remove('on'));el.classList.add('on');}
 function pickPlace(el){[...el.parentElement.children].forEach(b=>b.classList.remove('on'));el.classList.add('on');
